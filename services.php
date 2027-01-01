@@ -12,7 +12,7 @@ $ourservices = $query->select('ourServices');
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Services</title>
+  <title>Services | Business Website</title>
   <meta name="description" content="">
   <meta name="keywords" content="">
   <link href="favicon.ico" rel="icon">

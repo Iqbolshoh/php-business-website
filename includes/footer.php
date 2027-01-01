@@ -45,11 +45,14 @@
             color: var(--accent-color);
         }
 
-        .footer-contact p a {
+        .footer .footer-about .footer-contact a {
             color: inherit;
+            font-size: inherit;
+            font-weight: inherit;
+            font-family: inherit;
         }
 
-        .footer-contact p a:hover {
+        .footer .footer-about .footer-contact a:hover {
             color: var(--accent-color);
         }
     </style>

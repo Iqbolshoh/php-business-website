@@ -22,7 +22,7 @@ foreach ($products as $product) {
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Products</title>
+  <title>Products | Business Website</title>
   <meta name="description" content="Product listings and details">
   <meta name="keywords" content="products, online store, shopping">
   <link href="favicon.ico" rel="icon">

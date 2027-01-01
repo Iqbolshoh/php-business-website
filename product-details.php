@@ -20,7 +20,7 @@ if ($product) {
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title><?= $product ? e($product['product_name']) . ' | Product Details' : 'Product not found' ?></title>
+  <title><?= $product ? e($product['product_name']) . ' | Business Website' : 'Product not found | Business Website' ?></title>
   <link href="favicon.ico" rel="icon">
   <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans&display=swap" rel="stylesheet">
