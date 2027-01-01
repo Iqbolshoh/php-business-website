@@ -1,26 +1,16 @@
 <?php include 'check.php'; ?>
-
 <?php
-if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['update'])) {
-    $id = $_POST['id'];
-    $icon = $_POST['icon'];
-    $title = $_POST['title'];
-    $description = $_POST['description'];
 
-    $sql = "UPDATE features SET title=?, description=? WHERE id=?";
-    $query->eQuery($sql, [$title, $description, $id]);
-
-    header("Location: {$_SERVER['PHP_SELF']}");
+// Update a feature card (title + description; the icon is fixed in the database)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update'])) {
+    $query->eQuery(
+        'UPDATE features SET title = ?, description = ? WHERE id = ?',
+        [trim((string) $_POST['title']), trim((string) $_POST['description']), (int) $_POST['id']]
+    );
+    header('Location: features.php');
     exit;
 }
-
-$editFeature = null;
-if (isset($_GET['edit'])) {
-    $id = $_GET['edit'];
-    $editFeature = $query->select('features', '*', "WHERE id = {$id}")[0];
-}
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -31,8 +21,6 @@ if (isset($_GET['edit'])) {
     <title>Features</title>
     <link href="../favicon.ico" rel="icon">
     <?php include 'includes/css.php'; ?>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
 </head>
 
 <body class="hold-transition sidebar-mini">
@@ -55,22 +43,16 @@ if (isset($_GET['edit'])) {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php
-                                    // Fetch data from features table
-                                    $features = $query->select('features', '*');
-                                    $i = 1;
-                                    foreach ($features as $index => $feature) {
-                                        $index++;
-                                        echo "<tr>";
-                                        echo "<td>{$index}</td>";
-                                        echo "<td>" . htmlspecialchars($feature['title'], ENT_QUOTES, 'UTF-8') . "</td>";
-                                        echo "<td>" . htmlspecialchars($feature['description'], ENT_QUOTES, 'UTF-8') . "</td>";
-                                        echo "<td>
-                                            <a href='#' class='btn btn-warning' data-id='{$feature['id']}' data-title='" . htmlspecialchars($feature['title'], ENT_QUOTES, 'UTF-8') . "' data-description='" . htmlspecialchars($feature["description"], ENT_QUOTES, 'UTF-8') . "' data-icon='{$feature['icon']}'>Edit</a>
-                                        </td>";
-                                        echo "</tr>";
-                                    }
-                                    ?>
+                                    <?php foreach ($query->select('features') as $index => $feature): ?>
+                                        <tr>
+                                            <td><?= $index + 1 ?></td>
+                                            <td><?= e($feature['title']) ?></td>
+                                            <td><?= e($feature['description']) ?></td>
+                                            <td>
+                                                <a href="#" class="btn btn-warning" data-id="<?= (int) $feature['id'] ?>" data-title="<?= e($feature['title']) ?>" data-description="<?= e($feature['description']) ?>" data-icon="<?= e($feature['icon']) ?>">Edit</a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
                                 </tbody>
                             </table>
                         </div>

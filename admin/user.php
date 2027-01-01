@@ -1,33 +1,37 @@
 <?php include 'check.php' ?>
-
 <?php
-$user = $query->select('users', '*')[0];
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-  $name = $_POST['name'];
-  $username = $_POST['username'];
-  $password = $query->hashPassword($_POST['password']);
+$user = $query->getById('users', $_SESSION['user_id'] ?? 0);
+if (!$user) {
+  header('Location: ./logout/');
+  exit;
+}
 
-  $data = [
-    'name' => $name,
-    'username' => $username,
-    'password' => $password
-  ];
+$error = null;
+$saved = false;
 
-  $query->update('users', $data, "WHERE id = {$user['id']}");
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  $name = trim((string) ($_POST['name'] ?? ''));
+  $username = strtolower(trim((string) ($_POST['username'] ?? '')));
+  $password = (string) ($_POST['password'] ?? '');
 
-  echo "<script>
-  document.addEventListener('DOMContentLoaded', function() {
-      Swal.fire({
-          icon: 'success',
-          title: 'Successfully updated!',
-          text: 'User information has been updated!',
-          confirmButtonText: 'OK'
-      }).then((result) => {
-          window.location.href = './';
-      });
-  });
-</script>";
+  if ($name === '' || !preg_match('/^[a-z0-9_]{3,30}$/', $username)) {
+    $error = 'Username must be 3-30 characters: letters, numbers and underscores.';
+  } elseif (strlen($password) < 8) {
+    $error = 'The password must be at least 8 characters long.';
+  } elseif ($query->select('users', 'id', 'WHERE username = ? AND id <> ?', [$username, $user['id']])) {
+    $error = 'This username is already taken.';
+  } else {
+    $query->update('users', [
+      'name' => $name,
+      'username' => $username,
+      'password' => $query->hashPassword($password),
+    ], 'WHERE id = ?', [$user['id']]);
+    $_SESSION['username'] = $username;
+    $_SESSION['name'] = $name;
+    $user = $query->getById('users', $user['id']);
+    $saved = true;
+  }
 }
 ?>
 <!DOCTYPE html>
@@ -60,25 +64,28 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                   <h3 class="card-title">Update User</h3>
                 </div>
 
+                <?php if ($error): ?>
+                  <div class="alert alert-danger m-3"><?= e($error) ?></div>
+                <?php endif; ?>
                 <!-- Form starts here -->
-                <form action="" method="POST" enctype="multipart/form-data">
+                <form action="" method="POST">
                   <div class="card-body">
                     <div class="form-group">
                       <label for="name">Full Name</label>
                       <input type="text" class="form-control" id="name" name="name" placeholder="Enter your name"
-                        value="<?php echo $user['name'] ?>" required>
+                        value="<?= e($user['name']) ?>" required>
                     </div>
 
                     <div class="form-group">
                       <label for="username">Username</label>
                       <input type="text" class="form-control" id="username" name="username" placeholder="Enter username"
-                        value="<?php echo $user['username'] ?>" required>
+                        value="<?= e($user['username']) ?>" required>
                     </div>
 
                     <div class="form-group">
                       <label for="password">Password</label>
                       <input type="password" class="form-control" id="password" name="password"
-                        placeholder="Enter password" required>
+                        placeholder="Enter a new password (min. 8 characters)" minlength="8" required>
                     </div>
                   </div>
 
@@ -101,6 +108,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
   <!-- SCRIPTS -->
   <?php include 'includes/js.php' ?>
+  <?php if ($saved): ?>
+    <script>
+      Swal.fire({ icon: 'success', title: 'Successfully updated!', text: 'User information has been updated!', confirmButtonText: 'OK' })
+        .then(() => { window.location.href = './'; });
+    </script>
+  <?php endif; ?>
 </body>
 
 </html>

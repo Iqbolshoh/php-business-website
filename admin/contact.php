@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
 
-    echo json_encode($_POST);
+    echo json_encode(array_diff_key($_POST, ['csrf_token' => true]));
     exit();
 }
 ?>
@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                 <tr>
                                     <td><?php echo ($index + 1); ?></td>
                                     <td><?php echo ucfirst($social); ?></td>
-                                    <td><?php echo $socialLink; ?></td>
+                                    <td><?= e($socialLink) ?></td>
                                     <td>
                                         <button class='btn btn-warning' data-bs-toggle='modal'
                                             data-bs-target='#contactModal-<?php echo $index; ?>'>Edit</button>
@@ -226,7 +226,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <?php include 'includes/js.php'; ?>
     </div>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>

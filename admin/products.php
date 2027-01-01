@@ -1,70 +1,63 @@
 <?php
 include 'check.php';
 
-// Fetch products
-$products = $query->select('products', '*');
-$categories = $query->eQuery('SELECT * FROM category');
+$productDir = __DIR__ . '/../assets/img/product';
+$error = null;
 
-// Product deletion process
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete' && isset($_POST['delete_id'])) {
-    $delete_id = $_POST['delete_id'];
-
-    // Delete images
-    $imagesUrl = $query->select('product_images', '*', "WHERE product_id = $delete_id");
-    foreach ($imagesUrl as $image) {
-        $imageUrl = "../assets/img/product/" . $image['image_url'];
-        if (file_exists($imageUrl)) {
-            unlink($imageUrl);
-        }
+// Delete a product and its image files (AJAX)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete' && isset($_POST['delete_id'])) {
+    $deleteId = (int) $_POST['delete_id'];
+    foreach ($query->select('product_images', '*', 'WHERE product_id = ?', [$deleteId]) as $image) {
+        delete_file_in($productDir, $image['image_url']);
     }
-
-    // Delete the product
-    $query->eQuery('DELETE FROM products WHERE id = ?', [$delete_id]);
+    $query->eQuery('DELETE FROM products WHERE id = ?', [$deleteId]);
     exit('success');
 }
 
-// Product addition process
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add') {
-    $product_name = $_POST['product_name'];
-    $price = $_POST['price'];
-    $description = $_POST['description'];
-    $category_id = $_POST['category_id'];
+// Add a product with up to 10 images
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add') {
+    $files = $_FILES['image'] ?? null;
+    $totalFiles = $files && is_array($files['name']) ? count($files['name']) : 0;
+    $category = $query->getById('category', $_POST['category_id'] ?? 0);
 
-    // Image upload process
-    $uploadedImages = [];
-    $totalFiles = count($_FILES['image']['name']);
-    if ($totalFiles <= 10) {
+    if ($totalFiles === 0 || $totalFiles > 10) {
+        $error = 'Please upload between 1 and 10 images.';
+    } elseif (!$category) {
+        $error = 'Please choose an existing category.';
+    } elseif (!is_numeric($_POST['price'] ?? '') || $_POST['price'] < 0) {
+        $error = 'Please enter a valid price.';
+    } else {
+        $uploadedImages = [];
         for ($i = 0; $i < $totalFiles; $i++) {
-            if ($_FILES['image']['error'][$i] == 0) {
-                $image_name = basename($_FILES['image']['name'][$i]);
-                $encrypted_name = md5(time() . $image_name) . "." . pathinfo($image_name, PATHINFO_EXTENSION);
-                $target_dir = "../assets/img/product/";
-                $target_file = $target_dir . $encrypted_name;
-
-                if (move_uploaded_file($_FILES['image']['tmp_name'][$i], $target_file)) {
-                    $uploadedImages[] = $encrypted_name;
-                }
+            $name = store_uploaded_image($files['tmp_name'][$i], $files['error'][$i], $files['size'][$i], $productDir);
+            if ($name) {
+                $uploadedImages[] = $name;
             }
         }
 
-        if (!empty($uploadedImages)) {
-            $query->eQuery('INSERT INTO products (product_name, description, price, category_id) VALUES (?, ?, ?, ?)', [$product_name, $description, $price, $category_id]);
-
-            $product_id = $query->lastInsertId();
-
+        if ($uploadedImages) {
+            $query->eQuery(
+                'INSERT INTO products (product_name, description, price, category_id) VALUES (?, ?, ?, ?)',
+                [trim((string) $_POST['product_name']), trim((string) $_POST['description']), $_POST['price'], $category['id']]
+            );
+            $productId = $query->lastInsertId();
             foreach ($uploadedImages as $uploadedImage) {
-                $query->eQuery('INSERT INTO product_images (product_id, image_url) VALUES (?, ?)', [$product_id, $uploadedImage]);
+                $query->eQuery('INSERT INTO product_images (product_id, image_url) VALUES (?, ?)', [$productId, $uploadedImage]);
             }
-
-            header("Location: " . $_SERVER['PHP_SELF']);
+            header('Location: products.php');
             exit;
         }
-    } else {
-        echo "Please do not upload more than 10 images.";
+        $error = 'Only JPEG, PNG, GIF or WebP images up to 5 MB are accepted.';
     }
 }
-?>
 
+$products = $query->eQuery(
+    'SELECT p.*, c.category_name,
+            (SELECT image_url FROM product_images i WHERE i.product_id = p.id ORDER BY i.id LIMIT 1) AS image_url
+     FROM products p LEFT JOIN category c ON c.id = p.category_id ORDER BY p.id'
+);
+$categories = $query->select('category');
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -75,7 +68,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     <title>Products</title>
     <link href="../favicon.ico" rel="icon">
     <?php include 'includes/css.php'; ?>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 </head>
 
 <body class="hold-transition sidebar-mini">
@@ -85,6 +77,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 
             <section class="content">
                 <div class="container-fluid">
+                    <?php if ($error): ?>
+                        <div class="alert alert-danger mt-3"><?= e($error) ?></div>
+                    <?php endif; ?>
 
                     <div class="row">
                         <div class="col-md-12">
@@ -109,26 +104,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                                 </thead>
                                 <tbody id="productTable">
                                     <?php foreach ($products as $i => $product): ?>
-                                        <tr id="product<?php echo $product['id']; ?>">
-                                            <?php
-                                            $productid = $product['id'];
-                                            $product_images = $query->select('product_images', '*', "Where product_id = $productid");
-                                            $product_image = "../assets/img/product/" . $product_images[0]['image_url'];
-                                            ?>
-                                            <td><?php echo $i + 1; ?></td>
-                                            <td><?php echo htmlspecialchars($product['product_name']); ?></td>
-                                            <td><img src="<?= $product_image ?>"
-                                                    alt="<?php echo htmlspecialchars($product['product_name']); ?>"
-                                                    style="width: 100px;"></td>
-                                            <td><?php echo htmlspecialchars($product['price']); ?></td>
-                                            <td><?php echo htmlspecialchars($product['description']); ?></td>
-                                            <?php $category_id = $product['category_id'] ?>
-                                            <td><?php echo $query->select('category', '*', "Where id = $category_id")[0]['category_name']; ?>
-                                            </td>
-
+                                        <tr id="product<?= (int) $product['id'] ?>">
+                                            <td><?= $i + 1 ?></td>
+                                            <td><?= e($product['product_name']) ?></td>
+                                            <td><?php if ($product['image_url']): ?><img src="../assets/img/product/<?= e($product['image_url']) ?>"
+                                                    alt="<?= e($product['product_name']) ?>"
+                                                    style="width: 100px;"><?php endif; ?></td>
+                                            <td><?= e($product['price']) ?></td>
+                                            <td><?= e($product['description']) ?></td>
+                                            <td><?= e($product['category_name'] ?? '') ?></td>
                                             <td>
                                                 <button type="button" class="btn btn-danger"
-                                                    onclick="deleteProduct(<?php echo $productid; ?>)">
+                                                    onclick="deleteProduct(<?= (int) $product['id'] ?>)">
                                                     Delete
                                                 </button>
                                             </td>
@@ -172,7 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                                                         required>
                                                         <option value="">Select Category</option>
                                                         <?php foreach ($categories as $category): ?>
-                                                            <option value="<?php echo $category['id']; ?>">
+                                                            <option value="<?= (int) $category['id'] ?>">
                                                                 <?php echo htmlspecialchars($category['category_name']); ?>
                                                             </option>
                                                         <?php endforeach; ?>

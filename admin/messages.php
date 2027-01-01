@@ -1,24 +1,20 @@
 <?php include 'check.php'; ?>
-
 <?php
-// Retrieve all messages
-$messages = $query->select('messages', '*');
 
-// If a message is 'checked', update its status
+// Mark a message as read (AJAX)
 if (isset($_POST['check_message_id'])) {
-    $id = $_POST['check_message_id'];
-    $query->eQuery("UPDATE messages SET status = 'checked' WHERE id = ?", [$id]);
+    $query->eQuery("UPDATE messages SET status = 'checked' WHERE id = ?", [(int) $_POST['check_message_id']]);
     exit(json_encode(['status' => 'success']));
 }
 
-// If delete button is clicked
+// Delete a message (AJAX)
 if (isset($_POST['delete_message_id'])) {
-    $id = $_POST['delete_message_id'];
-    $query->eQuery("DELETE FROM messages WHERE id = ?", [$id]);
+    $query->eQuery('DELETE FROM messages WHERE id = ?', [(int) $_POST['delete_message_id']]);
     exit(json_encode(['status' => 'success']));
 }
-?>
 
+$messages = $query->select('messages', '*', 'ORDER BY created_at DESC, id DESC');
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -65,14 +61,16 @@ if (isset($_POST['delete_message_id'])) {
                                     <ul class="list-group">
                                         <?php foreach ($messages as $message): ?>
                                             <li class="list-group-item <?php echo ($message['status'] == 'no_checked') ? 'list-group-item-warning' : ''; ?>">
-                                                <strong><?php echo htmlspecialchars($message['name']); ?>:</strong>
-                                                <p><?php echo htmlspecialchars($message['message']); ?></p>
+                                                <strong><?= e($message['name']) ?></strong>
+                                                &lt;<a href="mailto:<?= e($message['email']) ?>"><?= e($message['email']) ?></a>&gt;
+                                                <div class="font-weight-bold mt-1"><?= e($message['subject']) ?></div>
+                                                <p class="mb-1" style="white-space: pre-line"><?= e($message['message']) ?></p>
                                                 <small><em><?php echo htmlspecialchars($message['created_at']); ?></em></small>
                                                 <div class="mt-2">
                                                     <?php if ($message['status'] == 'no_checked'): ?>
-                                                        <button class="btn btn-success btn-sm check-message" data-id="<?php echo $message['id']; ?>">Checked</button>
+                                                        <button class="btn btn-success btn-sm check-message" data-id="<?= (int) $message['id'] ?>">Checked</button>
                                                     <?php endif; ?>
-                                                    <button class="btn btn-danger btn-sm delete-message" data-id="<?php echo $message['id']; ?>">Delete</button>
+                                                    <button class="btn btn-danger btn-sm delete-message" data-id="<?= (int) $message['id'] ?>">Delete</button>
                                                 </div>
                                             </li>
                                         <?php endforeach; ?>
@@ -92,7 +90,6 @@ if (isset($_POST['delete_message_id'])) {
     <!-- SCRIPTS -->
     <?php include 'includes/js.php'; ?>
 
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
     <script>
         // Button to mark message as 'Checked'

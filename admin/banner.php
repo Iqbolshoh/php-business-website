@@ -1,69 +1,42 @@
 <?php include 'check.php'; ?>
-
 <?php
-$banners = $query->select('banners', '*');
 
-if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['add'])) {
+$bannerDir = __DIR__ . '/../assets/img/banners';
+$error = null;
 
-    if (isset($_FILES['image']) && $_FILES['image']['name']) {
-        $originalImage = $_FILES['image']['name'];
-        $extension = pathinfo($originalImage, PATHINFO_EXTENSION);
-        $timestamp = date('YmdHis');
-        $newImageName = uniqid('banner_', true) . '_' . $timestamp . '.' . $extension;
+// Add a banner
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add'])) {
+    $file = $_FILES['image'] ?? null;
+    $newImageName = $file ? store_uploaded_image($file['tmp_name'], $file['error'], $file['size'], $bannerDir, 'banner_') : null;
 
-        $target = "../assets/img/banners/" . basename($newImageName);
-
-        if (move_uploaded_file($_FILES['image']['tmp_name'], $target)) {
-            $title = $_POST['title'];
-            $description = $_POST['description'];
-            $button_text = $_POST['button_text'];
-            $button_link = $_POST['button_link'];
-
-            $data = [
-                'image' => $newImageName,
-                'title' => $title,
-                'description' => $description,
-                'button_text' => $button_text,
-                'button_link' => $button_link
-            ];
-
-            $query->insert('banners', $data);
-            header("Location: {$_SERVER['PHP_SELF']}");
-            exit;
-        } else {
-            echo "Error occurred while uploading the image.";
-        }
-    } else {
-        echo "No image selected.";
+    if ($newImageName) {
+        $query->insert('banners', [
+            'image' => $newImageName,
+            'title' => trim((string) ($_POST['title'] ?? '')),
+            'description' => trim((string) ($_POST['description'] ?? '')),
+            'button_text' => trim((string) ($_POST['button_text'] ?? '')),
+            'button_link' => trim((string) ($_POST['button_link'] ?? '')),
+        ]);
+        header('Location: banner.php');
+        exit;
     }
+    $error = 'Please choose a JPEG, PNG, GIF or WebP image up to 5 MB.';
 }
 
-if (isset($_GET['delete'])) {
-    $id = $_GET['delete'];
-    $banner = $query->select('banners', '*', "WHERE id = {$id}");
-
-    if (isset($banner[0])) {
-        $banner = $banner[0];
-        $imagePath = "../assets/img/banners/" . $banner['image'];
-
-        if (file_exists($imagePath)) {
-            if (unlink($imagePath)) {
-                $query->delete('banners', "WHERE id = {$id}");
-                header("Location: {$_SERVER['PHP_SELF']}");
-                exit;
-            } else {
-                echo "An error occurred while deleting the image.";
-            }
-        } else {
-            echo "Image not found.";
-        }
-    } else {
-        echo "Banner not found for deletion.";
+// Delete a banner (AJAX)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_id'])) {
+    $banner = $query->getById('banners', $_POST['delete_id']);
+    if ($banner) {
+        delete_file_in($bannerDir, $banner['image']);
+        $query->delete('banners', 'WHERE id = ?', [$banner['id']]);
+        exit('success');
     }
+    http_response_code(404);
+    exit('not found');
 }
 
+$banners = $query->select('banners');
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -84,6 +57,9 @@ if (isset($_GET['delete'])) {
 
             <section class="content">
                 <div class="container-fluid">
+                    <?php if ($error): ?>
+                        <div class="alert alert-danger mt-3"><?= e($error) ?></div>
+                    <?php endif; ?>
 
                     <!-- Button to add banners -->
                     <button type="button" class="btn btn-primary mb-3" data-toggle="modal"
@@ -159,16 +135,16 @@ if (isset($_GET['delete'])) {
                         <tbody>
                             <?php foreach ($banners as $index => $banner): ?>
                                 <tr>
-                                    <td><?php echo $index + 1 ?></td>
-                                    <td><img src="../assets/img/banners/<?php echo $banner['image']; ?>"
-                                            alt="<?php echo $banner['title']; ?>" width="100"></td>
-                                    <td><?php echo $banner['title']; ?></td>
-                                    <td><?php echo $banner['description']; ?></td>
-                                    <td><?php echo $banner['button_text']; ?></td>
-                                    <td><?php echo $banner['button_link']; ?></td>
+                                    <td><?= $index + 1 ?></td>
+                                    <td><img src="../assets/img/banners/<?= e($banner['image']) ?>"
+                                            alt="<?= e($banner['title']) ?>" width="100"></td>
+                                    <td><?= e($banner['title']) ?></td>
+                                    <td><?= e($banner['description']) ?></td>
+                                    <td><?= e($banner['button_text']) ?></td>
+                                    <td><?= e($banner['button_link']) ?></td>
                                     <td>
-                                        <button onclick="deleteBanner(<?php echo $banner['id']; ?>)" type="button"
-                                            class="btn btn-danger" onclick="deleteProduct(2)">Delete</button>
+                                        <button onclick="deleteBanner(<?= (int) $banner['id'] ?>)" type="button"
+                                            class="btn btn-danger">Delete</button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -198,11 +174,10 @@ if (isset($_GET['delete'])) {
             }).then((result) => {
                 if (result.value == true) {
                     $.ajax({
-                        type: 'GET',
+                        type: 'POST',
                         url: '',
                         data: {
-                            action: 'delete',
-                            delete: id
+                            delete_id: id
                         },
                         success: function (response) {
                             Swal.fire("Deleted!", "Banner deleted successfully!", "success").then(() => {
@@ -218,9 +193,6 @@ if (isset($_GET['delete'])) {
         }
     </script>
 
-    <!-- Bootstrap JS -->
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 
 </html>

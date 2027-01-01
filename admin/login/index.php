@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../session.php';
 
 if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
     header("Location: ../");
@@ -9,79 +9,29 @@ if (isset($_SESSION['loggedin']) && $_SESSION['loggedin'] === true) {
 include '../../config.php';
 $query = new Database();
 
-if (isset($_COOKIE['username']) && isset($_COOKIE['session_token'])) {
+$loginResult = null;
 
-    if (session_id() !== $_COOKIE['session_token']) {
-        session_write_close();
-        session_id($_COOKIE['session_token']);
-        session_start();
-    }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
+    $username = strtolower(trim((string) ($_POST['username'] ?? '')));
+    $password = (string) ($_POST['password'] ?? '');
 
-    $username = $_COOKIE['username'];
-    $result = $query->select('users', '*', "WHERE username = '$username'");
-
-    if (!empty($result)) {
-        $user = $result[0];
-
-        $_SESSION['loggedin'] = true;
-        $_SESSION['username'] = $username;
-        $_SESSION['user_id'] = $user['id'];
-
-        header("Location: ../");
-        exit;
-    }
-}
-
-if (isset($_POST['submit'])) {
-    $username = strtolower($_POST['username']);
-    $input_password = $_POST['password'];
-
-    $user = $query->login($username, $input_password, 'users');
+    $user = csrf_valid() ? $query->login($username, $password, 'users') : null;
 
     if ($user) {
+        session_regenerate_id(true);
         $_SESSION['loggedin'] = true;
-        $_SESSION['user_id'] = $user[0]['id'];
-        $_SESSION['username'] = $user[0]['username'];
-
-        setcookie('username', $username, time() + (86400 * 30), "/", "", true, true);
-        setcookie('session_token', session_id(), time() + (86400 * 30), "/", "", true, true);
-        ?>
-
-        <script>
-            window.onload = function () {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'success',
-                    title: 'Login successful',
-                    showConfirmButton: false,
-                    timer: 1500
-                }).then(() => {
-                    window.location.href = '../';
-                });
-            };
-        </script>
-
-        <?php
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['username'] = $user['username'];
+        $_SESSION['name'] = $user['name'];
+        unset($_SESSION['csrf_token']);
+        $loginResult = 'success';
     } else {
-        ?>
-
-        <script>
-            window.onload = function () {
-                Swal.fire({
-                    position: 'top-end',
-                    icon: 'error',
-                    title: 'Invalid credentials',
-                    text: 'The login or password is incorrect',
-                    showConfirmButton: true
-                });
-            };
-        </script>
-
-        <?php
+        // Slow down password guessing a little.
+        usleep(500000);
+        $loginResult = 'error';
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -103,6 +53,7 @@ if (isset($_POST['submit'])) {
         <h1>Login</h1>
 
         <form method="post" action="">
+            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <div class="form-group">
                 <label for="username">Username</label>
                 <input type="text" id="username" name="username" required maxlength="30">
@@ -121,13 +72,8 @@ if (isset($_POST['submit'])) {
             </div>
         </form>
 
-        <div class="text-center">
-            <p>Don't have an account? <a href="../signup/">Sign Up</a></p>
-        </div>
-
     </div>
 
-    <script src="../src/js/sweetalert2.js"></script>
     <script>
         const usernameField = document.getElementById('username');
         const usernameError = document.getElementById('username-error');
@@ -163,5 +109,15 @@ if (isset($_POST['submit'])) {
         });
     </script>
 
-
+    <?php if ($loginResult === 'success'): ?>
+    <script>
+        Swal.fire({ position: 'top-end', icon: 'success', title: 'Login successful', showConfirmButton: false, timer: 1500 })
+            .then(() => { window.location.href = '../'; });
+    </script>
+    <?php elseif ($loginResult === 'error'): ?>
+    <script>
+        Swal.fire({ position: 'top-end', icon: 'error', title: 'Invalid credentials', text: 'The login or password is incorrect', showConfirmButton: true });
+    </script>
+    <?php endif; ?>
+</body>
 </html>

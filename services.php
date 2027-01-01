@@ -2,7 +2,7 @@
 include 'config.php';
 $query = new Database();
 $services = $query->select('services');
-$bioservices = $query->select('bioServices');
+$bio = $query->select('bioServices')[0] ?? null;
 $ourservices = $query->select('ourServices');
 ?>
 
@@ -52,8 +52,8 @@ $ourservices = $query->select('ourServices');
 
       <!-- Section Title -->
       <div class="container section-title" data-aos="fade-up">
-        <h2><?php echo $bioservices[0]['h2'] ?></h2>
-        <p><?php echo $bioservices[0]['p1'] ?></p>
+        <h2><?= e($bio['h2'] ?? '') ?></h2>
+        <p><?= e($bio['p1'] ?? '') ?></p>
       </div><!-- End Section Title -->
 
       <div class="container" data-aos="fade-up" data-aos-delay="100">
@@ -61,23 +61,23 @@ $ourservices = $query->select('ourServices');
         <div class="row">
 
           <div class="col-lg-6 d-flex align-items-center">
-            <img src="assets/img/<?php echo $bioservices[0]['image'] ?>" class="img-fluid" alt="Our Products">
+            <img src="assets/img/<?= e($bio['image'] ?? '') ?>" class="img-fluid" alt="<?= e($bio['h2'] ?? 'Our services') ?>">
           </div>
 
           <div class="col-lg-6 pt-4 pt-lg-0 content">
 
-            <h3><?php echo $bioservices[0]['h3'] ?></h3>
+            <h3><?= e($bio['h3'] ?? '') ?></h3>
             <p class="fst-italic">
-              <?php echo $bioservices[0]['p2'] ?>
+              <?= e($bio['p2'] ?? '') ?>
             </p>
 
             <div class="skills-content skills-animation">
 
-              <?php foreach ($ourservices as $service): ?>
+              <?php foreach ($ourservices as $skill): ?>
                 <div class="progress">
-                  <span class="skill"><span><?php echo $service['service_name']; ?></span> <i class="val"><?php echo $service['skill_level']; ?>%</i></span>
+                  <span class="skill"><span><?= e($skill['service_name']) ?></span> <i class="val"><?= (int) $skill['skill_level'] ?>%</i></span>
                   <div class="progress-bar-wrap">
-                    <div class="progress-bar" role="progressbar" aria-valuenow="<?php echo $service['skill_level']; ?>" aria-valuemin="0" aria-valuemax="100"></div>
+                    <div class="progress-bar" role="progressbar" aria-valuenow="<?= (int) $skill['skill_level'] ?>" aria-valuemin="0" aria-valuemax="100"></div>
                   </div>
                 </div><!-- End Skills Item -->
               <?php endforeach; ?>
@@ -95,16 +95,14 @@ $ourservices = $query->select('ourServices');
     <section id="services" class="services section">
       <div class="container">
         <div class="row gy-4">
-          <?php foreach ($services as $service): ?>
-            <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="<?= ($service['id'] - 1) * 100; ?>">
+          <?php foreach ($services as $index => $service): ?>
+            <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="<?= $index % 3 * 100 ?>">
               <div class="service-item position-relative">
                 <div class="icon">
-                  <i class="<?= htmlspecialchars($service['icon']) ?>"></i>
+                  <i class="<?= e($service['icon']) ?>"></i>
                 </div>
-                <a href="#" class="stretched-link">
-                  <h3><?= htmlspecialchars($service['title']) ?></h3>
-                </a>
-                <p><?= htmlspecialchars($service['description']) ?></p>
+                <h3><?= e($service['title']) ?></h3>
+                <p><?= e($service['description']) ?></p>
               </div>
             </div><!-- End Service Item -->
           <?php endforeach; ?>

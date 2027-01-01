@@ -37,42 +37,42 @@
                                 <tbody>
                                     <?php foreach ($statistics as $statistic): ?>
                                         <tr>
-                                            <td><?php echo $statistic['id']; ?></td>
-                                            <td><?php echo $statistic['count']; ?></td>
-                                            <td><?php echo $statistic['title']; ?></td>
-                                            <td><?php echo $statistic['description']; ?></td>
+                                            <td><?= (int) $statistic['id'] ?></td>
+                                            <td><?= e($statistic['count']) ?></td>
+                                            <td><?= e($statistic['title']) ?></td>
+                                            <td><?= e($statistic['description']) ?></td>
                                             <td>
                                                 <!-- Edit button for the form -->
-                                                <button type="button" class="btn btn-warning" data-toggle="modal" data-target="#editModal<?php echo $statistic['id']; ?>">
+                                                <button type="button" class="btn btn-warning" data-toggle="modal" data-target="#editModal<?= (int) $statistic['id'] ?>">
                                                     Edit
                                                 </button>
                                             </td>
                                         </tr>
 
                                         <!-- Modal for editing -->
-                                        <div class="modal fade" id="editModal<?php echo $statistic['id']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?php echo $statistic['id']; ?>" aria-hidden="true">
+                                        <div class="modal fade" id="editModal<?= (int) $statistic['id'] ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= (int) $statistic['id'] ?>" aria-hidden="true">
                                             <div class="modal-dialog" role="document">
                                                 <div class="modal-content">
                                                     <div class="modal-header">
-                                                        <h5 class="modal-title" id="editModalLabel<?php echo $statistic['id']; ?>">Edit</h5>
+                                                        <h5 class="modal-title" id="editModalLabel<?= (int) $statistic['id'] ?>">Edit</h5>
                                                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                                             <span aria-hidden="true">&times;</span>
                                                         </button>
                                                     </div>
                                                     <form action="update_statistics.php" method="POST">
                                                         <div class="modal-body">
-                                                            <input type="hidden" name="id" value="<?php echo $statistic['id']; ?>">
+                                                            <input type="hidden" name="id" value="<?= (int) $statistic['id'] ?>">
                                                             <div class="form-group">
                                                                 <label for="count">Count</label>
-                                                                <input type="number" class="form-control" name="count" value="<?php echo $statistic['count']; ?>" required>
+                                                                <input type="number" class="form-control" name="count" value="<?= e($statistic['count']) ?>" required>
                                                             </div>
                                                             <div class="form-group">
                                                                 <label for="title">Title</label>
-                                                                <input type="text" class="form-control" name="title" value="<?php echo $statistic['title']; ?>" maxlength="100" required>
+                                                                <input type="text" class="form-control" name="title" value="<?= e($statistic['title']) ?>" maxlength="100" required>
                                                             </div>
                                                             <div class="form-group">
                                                                 <label for="description">Description</label>
-                                                                <textarea class="form-control" name="description" required maxlength="255"><?php echo $statistic['description']; ?></textarea>
+                                                                <textarea class="form-control" name="description" required maxlength="255"><?= e($statistic['description']) ?></textarea>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">

@@ -36,37 +36,37 @@
                                 <tbody>
                                     <?php foreach ($services as $service): ?>
                                         <tr>
-                                            <td><?php echo $service['id']; ?></td>
-                                            <td><?php echo $service['title']; ?></td>
-                                            <td><?php echo $service['description']; ?></td>
+                                            <td><?= (int) $service['id'] ?></td>
+                                            <td><?= e($service['title']) ?></td>
+                                            <td><?= e($service['description']) ?></td>
                                             <td>
                                                 <!-- Edit button for the service -->
-                                                <button type="button" class="btn btn-warning" data-toggle="modal" data-target="#editModal<?php echo $service['id']; ?>">
+                                                <button type="button" class="btn btn-warning" data-toggle="modal" data-target="#editModal<?= (int) $service['id'] ?>">
                                                     Edit
                                                 </button>
                                             </td>
                                         </tr>
 
                                         <!-- Modal for editing the service -->
-                                        <div class="modal fade" id="editModal<?php echo $service['id']; ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?php echo $service['id']; ?>" aria-hidden="true">
+                                        <div class="modal fade" id="editModal<?= (int) $service['id'] ?>" tabindex="-1" role="dialog" aria-labelledby="editModalLabel<?= (int) $service['id'] ?>" aria-hidden="true">
                                             <div class="modal-dialog" role="document">
                                                 <div class="modal-content">
                                                     <div class="modal-header">
-                                                        <h5 class="modal-title" id="editModalLabel<?php echo $service['id']; ?>">Edit</h5>
+                                                        <h5 class="modal-title" id="editModalLabel<?= (int) $service['id'] ?>">Edit</h5>
                                                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                                                             <span aria-hidden="true">&times;</span>
                                                         </button>
                                                     </div>
                                                     <form action="update_services.php" method="POST">
                                                         <div class="modal-body">
-                                                            <input type="hidden" name="id" value="<?php echo $service['id']; ?>">
+                                                            <input type="hidden" name="id" value="<?= (int) $service['id'] ?>">
                                                             <div class="form-group">
                                                                 <label for="title">Title</label>
-                                                                <input type="text" class="form-control" name="title" value="<?php echo $service['title']; ?>" maxlength="255" required>
+                                                                <input type="text" class="form-control" name="title" value="<?= e($service['title']) ?>" maxlength="255" required>
                                                             </div>
                                                             <div class="form-group">
                                                                 <label for="description">Description</label>
-                                                                <textarea class="form-control" name="description" required><?php echo $service['description']; ?></textarea>
+                                                                <textarea class="form-control" name="description" required><?= e($service['description']) ?></textarea>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">

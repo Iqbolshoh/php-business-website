@@ -23,7 +23,7 @@ $query = new Database();
   <link href="assets/vendor/bootstrap-icons/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/vendor/aos/aos.css" rel="stylesheet">
   <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
-  <link href="assets/vendor/glightboFx/css/glightbox.min.css" rel="stylesheet">
+  <link href="assets/vendor/glightbox/css/glightbox.min.css" rel="stylesheet">
   <link href="assets/css/main.css" rel="stylesheet">
 </head>
 
@@ -54,12 +54,12 @@ $query = new Database();
         <div class="row gy-4">
 
           <?php foreach ($contact_boxData as $contact): ?>
-            <div class="col-lg-<?php echo ($contact['id'] == 1) ? '6' : '3'; ?> col-md-6">
+            <div class="col-lg-<?= ($contact['id'] == 1) ? '6' : '3' ?> col-md-6">
               <div class="info-item d-flex flex-column justify-content-center align-items-center" data-aos="fade-up"
                 data-aos-delay="100">
-                <i class="<?php echo $contact['icon']; ?>"></i>
-                <h3><?php echo $contact['title']; ?></h3>
-                <p><?php echo $contact['value']; ?></p>
+                <i class="<?= e($contact['icon']) ?>"></i>
+                <h3><?= e($contact['title']) ?></h3>
+                <p><?= e($contact['value']) ?></p>
               </div>
             </div><!-- End of Info Item -->
           <?php endforeach; ?>
@@ -91,7 +91,7 @@ $query = new Database();
                     maxlength="255">
                 </div>
                 <div class="col-md-12">
-                  <textarea class="form-control" name="message" rows="6" placeholder="Message" required=""></textarea>
+                  <textarea class="form-control" name="message" rows="6" placeholder="Message" required="" maxlength="5000"></textarea>
                 </div>
                 <div class="col-md-12 text-center">
 
@@ -157,7 +157,15 @@ $query = new Database();
             document.querySelector('.error-message').style.display = 'block';
             document.querySelector('.sent-message').style.display = 'none';
           }
+        } else {
+          document.querySelector('.error-message').textContent = 'Sorry, the message could not be sent. Please try again later.';
+          document.querySelector('.error-message').style.display = 'block';
         }
+        submitButton.disabled = false;
+      };
+      xhr.onerror = function () {
+        document.querySelector('.error-message').textContent = 'Network error. Please check your connection and try again.';
+        document.querySelector('.error-message').style.display = 'block';
         submitButton.disabled = false;
       };
       xhr.send(formData);

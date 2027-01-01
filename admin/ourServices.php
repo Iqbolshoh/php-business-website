@@ -1,71 +1,51 @@
 <?php
 include 'check.php';
 
-// Old image path for the bioServices
-$old_image_path = "../assets/img/" . $query->select("bioServices", "*")[0]['image'];
+$imageDir = __DIR__ . '/../assets/img';
+$error = null;
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    try {
-        // Update for bioServices
-        if (isset($_POST['update_bio_services'])) {
-            $id = $_POST['id'];
-            $h2 = $_POST['h2'];
-            $p1 = $_POST['p1'];
-            $h3 = $_POST['h3'];
-            $p2 = $_POST['p2'];
-            $image = $_FILES['image']['name'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Update the services intro block (bioServices)
+    if (isset($_POST['update_bio_services'])) {
+        $bio = $query->getById('bioServices', $_POST['id'] ?? 0);
+        $fields = [
+            'h2' => trim((string) ($_POST['h2'] ?? '')),
+            'p1' => trim((string) ($_POST['p1'] ?? '')),
+            'h3' => trim((string) ($_POST['h3'] ?? '')),
+            'p2' => trim((string) ($_POST['p2'] ?? '')),
+        ];
 
-            $sql = "SELECT image FROM bioServices WHERE id=?";
-            $result = $query->eQuery($sql, [$id]);
-
-            if ($image) {
-                if (file_exists($old_image_path)) {
-                    unlink($old_image_path);
-                }
-
-                $allowed_extensions = ['jpg', 'jpeg', 'png', 'gif'];
-                $image_extension = pathinfo($image, PATHINFO_EXTENSION);
-
-                if (!in_array($image_extension, $allowed_extensions)) {
-                    throw new Exception("Invalid image extension.");
-                }
-
-                $new_image_name = uniqid() . '-' . basename($image);
-                $target_path = "../assets/img/$new_image_name";
-
-                if (!move_uploaded_file($_FILES['image']['tmp_name'], $target_path)) {
-                    throw new Exception("Error occurred during image upload.");
-                }
-
-                $sql = "UPDATE bioServices SET h2=?, p1=?, image=?, h3=?, p2=? WHERE id=?";
-                $query->eQuery($sql, [$h2, $p1, $new_image_name, $h3, $p2, $id]);
+        $file = $_FILES['image'] ?? null;
+        if ($bio && $file && $file['error'] !== UPLOAD_ERR_NO_FILE) {
+            $newImage = store_uploaded_image($file['tmp_name'], $file['error'], $file['size'], $imageDir, 'services_');
+            if ($newImage) {
+                // Remove the old file only after the new one is in place.
+                delete_file_in($imageDir, basename((string) $bio['image']));
+                $fields['image'] = $newImage;
             } else {
-                $sql = "UPDATE bioServices SET h2=?, p1=?, h3=?, p2=? WHERE id=?";
-                $query->eQuery($sql, [$h2, $p1, $h3, $p2, $id]);
+                $error = 'Please choose a JPEG, PNG, GIF or WebP image up to 5 MB.';
             }
+        }
 
+        if ($bio && !$error) {
+            $query->update('bioServices', $fields, 'WHERE id = ?', [$bio['id']]);
             header('Location: ourServices.php?updated=true');
             exit();
         }
+    }
 
-        // Update for ourServices
-        if (isset($_POST['update_our_services'])) {
-            $id = $_POST['id'];
-            $service_name = $_POST['service_name'];
-            $skill_level = $_POST['skill_level'];
-
-            $sql = "UPDATE ourServices SET service_name=?, skill_level=? WHERE id=?";
-            $query->eQuery($sql, [$service_name, $skill_level, $id]);
-
-            header('Location: ourServices.php?updated=true');
-            exit();
-        }
-    } catch (Exception $e) {
-        echo 'Error: ' . $e->getMessage();
+    // Update one skill bar (ourServices)
+    if (isset($_POST['update_our_services'])) {
+        $skillLevel = max(0, min(100, (int) ($_POST['skill_level'] ?? 0)));
+        $query->eQuery(
+            'UPDATE ourServices SET service_name = ?, skill_level = ? WHERE id = ?',
+            [trim((string) $_POST['service_name']), $skillLevel, (int) $_POST['id']]
+        );
+        header('Location: ourServices.php?updated=true');
+        exit();
     }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -86,6 +66,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             <section class="content">
                 <div class="container-fluid">
+                    <?php if ($error): ?>
+                        <div class="alert alert-danger mt-3"><?= e($error) ?></div>
+                    <?php endif; ?>
 
                     <div class="row">
                         <div class="col-12">
@@ -103,31 +86,27 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php
-                                    $bioServices = $query->select('bioServices'); // Fetching data from 'bioServices' table
-                                    foreach ($bioServices as $service) {
-                                        echo "<tr>";
-                                        echo "<td>{$service['id']}</td>"; // ID
-                                        echo "<td>{$service['h2']}</td>"; // Title
-                                        echo "<td>{$service['p1']}</td>"; // Comment
-                                        echo "<td>{$service['h3']}</td>"; // Subtitle
-                                        echo "<td>{$service['p2']}</td>"; // Paragraph
-                                        echo "<td><img src='../assets/img/{$service['image']}' alt='{$service['h2']}' style='width: 100px; height: auto;'></td>"; // Image
-                                        ?>
-                                        <td>
-                                            <button class="btn btn-warning edit-service"
-                                                data-id="<?php echo $service['id']; ?>"
-                                                data-h2="<?php echo htmlspecialchars($service['h2'], ENT_QUOTES); ?>"
-                                                data-p1="<?php echo htmlspecialchars($service['p1'], ENT_QUOTES); ?>"
-                                                data-h3="<?php echo htmlspecialchars($service['h3'], ENT_QUOTES); ?>"
-                                                data-p2="<?php echo htmlspecialchars($service['p2'], ENT_QUOTES); ?>"
-                                                data-image="<?php echo htmlspecialchars($service['image'], ENT_QUOTES); ?>">
-                                                Edit
-                                            </button>
-                                        </td>
-                                        <?php
-                                    }
-                                    ?>
+                                    <?php foreach ($query->select('bioServices') as $service): ?>
+                                        <tr>
+                                            <td><?= (int) $service['id'] ?></td>
+                                            <td><?= e($service['h2']) ?></td>
+                                            <td><?= e($service['p1']) ?></td>
+                                            <td><?= e($service['h3']) ?></td>
+                                            <td><?= e($service['p2']) ?></td>
+                                            <td><img src="../assets/img/<?= e($service['image']) ?>" alt="<?= e($service['h2']) ?>" style="width: 100px; height: auto;"></td>
+                                            <td>
+                                                <button class="btn btn-warning edit-service"
+                                                    data-id="<?= (int) $service['id'] ?>"
+                                                    data-h2="<?= e($service['h2']) ?>"
+                                                    data-p1="<?= e($service['p1']) ?>"
+                                                    data-h3="<?= e($service['h3']) ?>"
+                                                    data-p2="<?= e($service['p2']) ?>"
+                                                    data-image="<?= e($service['image']) ?>">
+                                                    Edit
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
                                 </tbody>
                             </table>
 
@@ -143,19 +122,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php
-                                    $ourServices = $query->select('ourServices'); // Fetching data from 'ourServices' table
-                                    foreach ($ourServices as $service) {
-                                        echo "<tr>";
-                                        echo "<td>{$service['id']}</td>"; // Service id
-                                        echo "<td>{$service['service_name']}</td>"; // Service Name
-                                        echo "<td>{$service['skill_level']}</td>"; // Skill Level
-                                        echo "<td>
-                                            <button class='btn btn-warning edit-our-service' ourServices-id='{$service['id']}' serviceName='{$service['service_name']}' skillLevel='{$service['skill_level']}'>Edit</button>
-                                        </td>";
-                                        echo "</tr>";
-                                    }
-                                    ?>
+                                    <?php foreach ($query->select('ourServices') as $service): ?>
+                                        <tr>
+                                            <td><?= (int) $service['id'] ?></td>
+                                            <td><?= e($service['service_name']) ?></td>
+                                            <td><?= (int) $service['skill_level'] ?></td>
+                                            <td>
+                                                <button class="btn btn-warning edit-our-service" ourServices-id="<?= (int) $service['id'] ?>" serviceName="<?= e($service['service_name']) ?>" skillLevel="<?= (int) $service['skill_level'] ?>">Edit</button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
                                 </tbody>
                             </table>
                         </div>
@@ -240,7 +216,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         </div>
                         <div class="form-group">
                             <label for="skill_level">Skill Level:</label>
-                            <input type="text" class="form-control" name="skill_level" id="skill_level" maxlength="2"
+                            <input type="number" class="form-control" name="skill_level" id="skill_level" min="0" max="100"
                                 required>
                         </div>
                         <button type="submit" class="btn btn-primary" name="update_our_services">Update</button>

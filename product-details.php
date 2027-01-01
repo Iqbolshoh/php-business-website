@@ -1,15 +1,16 @@
 <?php
 include 'config.php';
 
-$id = isset($_GET['id']) ? intval($_GET['id']) : 1;
+$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
 
 $query = new Database();
 $product = $query->getById('products', $id);
 
 if ($product) {
-  $category = isset($product['category_id']) ? $query->getById('category', $product['category_id'])['category_name'] : 'Unknown';
-  $product_images = $query->executeQuery("SELECT image_url FROM product_images WHERE product_id = $id")->fetch_all(MYSQLI_ASSOC);
-  $product_images = !empty($product_images) ? array_column($product_images, 'image_url') : [];
+  $category = $query->getById('category', $product['category_id'])['category_name'] ?? 'Unknown';
+  $product_images = array_column($query->select('product_images', 'image_url', 'WHERE product_id = ? ORDER BY id', [$id]), 'image_url');
+} else {
+  http_response_code(404);
 }
 ?>
 
@@ -19,7 +20,7 @@ if ($product) {
 <head>
   <meta charset="utf-8">
   <meta content="width=device-width, initial-scale=1.0" name="viewport">
-  <title>Product Details</title>
+  <title><?= $product ? e($product['product_name']) . ' | Product Details' : 'Product not found' ?></title>
   <link href="favicon.ico" rel="icon">
   <link href="assets/img/apple-touch-icon.png" rel="apple-touch-icon">
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans&display=swap" rel="stylesheet">
@@ -89,7 +90,7 @@ if ($product) {
                 <div class="swiper-wrapper align-items-center">
                   <?php foreach ($product_images as $image): ?>
                     <div class="swiper-slide">
-                      <img src="assets/img/product/<?php echo $image; ?>" alt="Product Image">
+                      <img src="assets/img/product/<?= e($image) ?>" alt="<?= e($product['product_name']) ?>">
                     </div>
                   <?php endforeach; ?>
                 </div>
@@ -101,14 +102,14 @@ if ($product) {
               <div class="portfolio-info" data-aos="fade-up" data-aos-delay="200">
                 <h3>Product Information</h3>
                 <ul>
-                  <li><strong>Category</strong>: <?php echo $category; ?></li>
-                  <li><strong>Product Name</strong>: <?php echo $product['product_name']; ?></li>
-                  <li><strong>Price</strong>: <?php echo number_format($product['price'], 0, '', ' '); ?></li>
+                  <li><strong>Category</strong>: <?= e($category) ?></li>
+                  <li><strong>Product Name</strong>: <?= e($product['product_name']) ?></li>
+                  <li><strong>Price</strong>: <?= e(number_format((float) $product['price'], 0, '', ' ')) ?></li>
                 </ul>
               </div>
               <div class="portfolio-description" data-aos="fade-up" data-aos-delay="300">
                 <h2>Product Description</h2>
-                <p><?php echo $product['product_name']; ?> – <?php echo $product['description']; ?></p>
+                <p><?= e($product['product_name']) ?> – <?= e($product['description']) ?></p>
               </div>
             </div>
           <?php else: ?>
@@ -134,7 +135,11 @@ if ($product) {
   <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="assets/vendor/glightbox/js/glightbox.min.js"></script>
+  <script src="assets/vendor/imagesloaded/imagesloaded.pkgd.min.js"></script>
+  <script src="assets/vendor/isotope-layout/isotope.pkgd.min.js"></script>
+  <script src="assets/vendor/purecounter/purecounter_vanilla.js"></script>
   <script src="assets/vendor/swiper/swiper-bundle.min.js"></script>
+  <script src="assets/vendor/waypoints/noframework.waypoints.js"></script>
 
   <!-- Main JS File -->
   <script src="assets/js/main.js"></script>

@@ -61,11 +61,12 @@ foreach ($serviceItems as $item) {
 
         <?php foreach ($banners as $banner): ?>
           <div class="carousel-item <?php echo ($banner === reset($banners)) ? 'active' : ''; ?>">
-            <img src="assets/img/banners/<?php echo $banner['image']; ?>" alt="<?php echo $banner['title']; ?>">
+            <?php $titleWords = explode(' ', (string) $banner['title'], 2); ?>
+            <img src="assets/img/banners/<?= e($banner['image']) ?>" alt="<?= e($banner['title']) ?>">
             <div class="carousel-container">
-              <h2><?php echo '<span>' . explode(' ', $banner['title'])[0] . '</span> ' . implode(' ', array_slice(explode(' ', $banner['title']), 1)); ?></h2>
-              <p><?php echo $banner['description']; ?></p>
-              <a href="<?php echo $banner['button_link']; ?>" class="btn-get-started"><?php echo $banner['button_text']; ?></a>
+              <h2><span><?= e($titleWords[0]) ?></span> <?= e($titleWords[1] ?? '') ?></h2>
+              <p><?= e($banner['description']) ?></p>
+              <a href="<?= e($banner['button_link']) ?>" class="btn-get-started"><?= e($banner['button_text']) ?></a>
             </div>
           </div><!-- End of Carousel Item -->
 
@@ -90,9 +91,9 @@ foreach ($serviceItems as $item) {
           ?>
             <div class="col-lg-4 d-flex" data-aos="fade-up" data-aos-delay="<?php echo $delay; ?>">
               <div class="featured-item position-relative">
-                <div class="icon"><i class="<?php echo $feature['icon']; ?> icon"></i></div>
-                <h4><a href="" class="stretched-link"><?php echo $feature['title']; ?></a></h4>
-                <p><?php echo $feature['description']; ?></p>
+                <div class="icon"><i class="<?= e($feature['icon']) ?> icon"></i></div>
+                <h4><?= e($feature['title']) ?></h4>
+                <p><?= e($feature['description']) ?></p>
               </div>
             </div>
           <?php
@@ -111,19 +112,19 @@ foreach ($serviceItems as $item) {
           <?php foreach ($aboutItems as $about): ?>
             <div class="col-lg-6 order-1 order-lg-2">
               <?php if (!empty($about['image'])): ?>
-                <img src="<?= htmlspecialchars($about['image']) ?>" class="img-fluid" alt="About Us">
+                <img src="<?= e($about['image']) ?>" class="img-fluid" alt="About Us">
               <?php endif; ?>
             </div>
             <div class="col-lg-6 order-2 order-lg-1 content">
-              <h3><?= htmlspecialchars($about['title']) ?></h3>
-              <p class="fst-italic"><?= htmlspecialchars($about['p1']) ?></p>
-              <h4><?= htmlspecialchars($about['title']) ?></h4>
+              <h3><?= e($about['title']) ?></h3>
+              <p class="fst-italic"><?= e($about['p1']) ?></p>
+              <h4><?= e($about['title']) ?></h4>
               <ul>
                 <?php foreach ($about['list_items'] as $item): ?>
-                  <li><i class="bi bi-check2-all"></i> <?= htmlspecialchars($item) ?></li>
+                  <li><i class="bi bi-check2-all"></i> <?= e($item) ?></li>
                 <?php endforeach; ?>
               </ul>
-              <p><?= htmlspecialchars($about['p2']) ?></p>
+              <p><?= e($about['p2']) ?></p>
             </div>
           <?php endforeach; ?>
         </div>
@@ -134,16 +135,14 @@ foreach ($serviceItems as $item) {
     <section id="services" class="services section">
       <div class="container">
         <div class="row gy-4">
-          <?php foreach ($services as $service): ?>
-            <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="<?= ($service['id'] - 1) * 100; ?>">
+          <?php foreach ($services as $index => $service): ?>
+            <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="<?= $index % 3 * 100 ?>">
               <div class="service-item position-relative">
                 <div class="icon">
-                  <i class="<?= htmlspecialchars($service['icon']) ?>"></i>
+                  <i class="<?= e($service['icon']) ?>"></i>
                 </div>
-                <a href="#" class="stretched-link">
-                  <h3><?= htmlspecialchars($service['title']) ?></h3>
-                </a>
-                <p><?= htmlspecialchars($service['description']) ?></p>
+                <h3><?= e($service['title']) ?></h3>
+                <p><?= e($service['description']) ?></p>
               </div>
             </div><!-- End of Service Item -->
           <?php endforeach; ?>
