@@ -223,10 +223,10 @@ INSERT INTO
     contact (twitter, facebook, instagram, linkedin)
 VALUES
     (
-        'iqbolshoh_777',
+        'iqbolshoh_dev',
         '',
-        'iqbolshoh_777',
-        'iiqbolshoh'
+        'iqbolshoh.dev',
+        'iqbolshoh'
     );
 
 INSERT INTO
