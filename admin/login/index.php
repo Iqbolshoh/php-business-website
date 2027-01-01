@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
+    <title>Admin Login | Business Website</title>
     <link href="../../favicon.ico" rel="icon">
     <link rel="icon" type="image/png" sizes="16x16" href="../favicon.ico">
     <script src="../../assets/js/sweetalert2.js"></script>
