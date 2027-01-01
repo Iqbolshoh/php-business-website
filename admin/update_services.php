@@ -1,17 +1,11 @@
 <?php
 include 'check.php';
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $id = $_POST['id'];
-    $title = $_POST['title'];
-    $description = $_POST['description'];
-
-    $sql = "UPDATE services SET title=?, description=? WHERE id=?";
-    $params = [$title, $description, $id];
-
-    if ($query->eQuery($sql, $params)) {
-        header('Location: services.php?updated=true');
-    } else {
-        exit();
-    }
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $ok = $query->eQuery(
+        'UPDATE services SET title = ?, description = ? WHERE id = ?',
+        [trim((string) $_POST['title']), trim((string) $_POST['description']), (int) $_POST['id']]
+    );
+    header('Location: services.php?updated=' . ($ok ? 'true' : 'false'));
 }
+exit();

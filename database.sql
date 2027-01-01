@@ -1,4 +1,4 @@
-CREATE DATABASE business_website;
+CREATE DATABASE IF NOT EXISTS business_website CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 USE business_website;
 
@@ -116,20 +116,12 @@ CREATE TABLE product_images (
     FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 );
 
--- ==============================  
--- 📥 DATA INSERTION (COMPLETE)  
--- ==============================  
--- DEFAULT PASSWORD: "IQBOLSHOH" (HASHED FOR SECURITY)  
--- ==============================  
-
-INSERT INTO
-    users (name, username, password)
-VALUES
-    (
-        'Iqbolshoh',
-        'Iqbolshoh',
-        '52be5ff91284c65bac56f280df55f797a5c505f7ef66317ff358e34791507027'
-    );
+-- ==============================
+-- DEMO CONTENT
+-- ==============================
+-- No admin account is seeded. Create one after the import with:
+--   php bin/create-admin.php <username> "<Full Name>"
+-- ==============================
 
 INSERT INTO
     about (title, p1, p2, image)

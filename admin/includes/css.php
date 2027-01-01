@@ -1,8 +1,8 @@
 <!-- Icon -->
-<link rel="icon" href="images/AdminLTELogo.png">
+<link rel="icon" href="../favicon.ico">
 
-<!-- Ionicons -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<!-- Font Awesome icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
 <!-- Theme style -->
 <link rel="stylesheet" href="../assets/css/adminlte.min.css">

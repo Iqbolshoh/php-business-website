@@ -1,58 +1,42 @@
 <?php
 include 'check.php';
 
-// Select Category
-$categories = $query->eQuery('SELECT 
-    c.id,
-    c.category_name, 
-    COUNT(p.id) AS product_count
-FROM 
-    category c
-LEFT JOIN 
-    products p ON c.id = p.category_id
-GROUP BY 
-    c.id, c.category_name;
-');
+$productDir = __DIR__ . '/../assets/img/product';
 
-// Add Category
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add' && isset($_POST['category_name'])) {
-    $category_name = $_POST['category_name'];
-    $query->eQuery('INSERT INTO category (category_name) VALUES (?)', [$category_name]);
-    header("Location: " . $_SERVER['PHP_SELF']);
+// Add a category
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add' && isset($_POST['category_name'])) {
+    $query->eQuery('INSERT INTO category (category_name) VALUES (?)', [trim((string) $_POST['category_name'])]);
+    header('Location: category.php');
     exit;
 }
 
-// Update Category
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'edit' && isset($_POST['id'])) {
-    $id = $_POST['id'];
-    $category_name = $_POST['category_name'];
-    $query->eQuery('UPDATE category SET category_name = ? WHERE id = ?', [$category_name, $id]);
-    header("Location: " . $_SERVER['PHP_SELF']);
+// Rename a category
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit' && isset($_POST['id'])) {
+    $query->eQuery('UPDATE category SET category_name = ? WHERE id = ?', [trim((string) $_POST['category_name']), (int) $_POST['id']]);
+    header('Location: category.php');
     exit;
 }
 
-// Delete Category
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete' && isset($_POST['delete_id'])) {
-    $delete_id = $_POST['delete_id'];
-
-    $productIds = $query->select('products', 'id', "WHERE category_id = $delete_id");
-
-    foreach ($productIds as $product) {
-        $productId = $product['id'];
-        $imagesUrl = $query->select('product_images', '*', "WHERE product_id = $productId");
-        foreach ($imagesUrl as $image) {
-            $imageUrl = "../assets/img/product/" . $image['image_url'];
-            if (file_exists($imageUrl)) {
-                unlink($imageUrl);
-            }
-        }
+// Delete a category; its products go with it (ON DELETE CASCADE), so remove their image files first
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete' && isset($_POST['delete_id'])) {
+    $deleteId = (int) $_POST['delete_id'];
+    $images = $query->eQuery(
+        'SELECT i.image_url FROM product_images i JOIN products p ON p.id = i.product_id WHERE p.category_id = ?',
+        [$deleteId]
+    ) ?: [];
+    foreach ($images as $image) {
+        delete_file_in($productDir, $image['image_url']);
     }
-    $query->eQuery('DELETE FROM category WHERE id = ?', [$delete_id]);
-    header("Location: " . $_SERVER['PHP_SELF']);
-    exit;
+    $query->eQuery('DELETE FROM category WHERE id = ?', [$deleteId]);
+    exit('success');
 }
-?>
 
+$categories = $query->eQuery(
+    'SELECT c.id, c.category_name, COUNT(p.id) AS product_count
+     FROM category c LEFT JOIN products p ON c.id = p.category_id
+     GROUP BY c.id, c.category_name ORDER BY c.id'
+);
+?>
 <!DOCTYPE html>
 <html lang="en">
 

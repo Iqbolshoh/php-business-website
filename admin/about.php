@@ -1,52 +1,41 @@
 <?php include 'check.php';
 
-$old_image_path = "../" . $query->select("about", "*")[0]['image'];
+$imageDir = __DIR__ . '/../assets/img';
+$error = null;
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['update_about'])) {
+        $about = $query->getById('about', $_POST['id'] ?? 0);
+        $fields = [
+            'title' => trim((string) ($_POST['title'] ?? '')),
+            'p1' => trim((string) ($_POST['p1'] ?? '')),
+            'p2' => trim((string) ($_POST['p2'] ?? '')),
+        ];
 
-        $id = $_POST['id'];
-        $title = $_POST['title'];
-        $p1 = $_POST['p1'];
-        $p2 = $_POST['p2'];
-        $image = $_FILES['image']['name'];
-
-        $sql = "SELECT image FROM about WHERE id=?";
-        $result = $query->eQuery($sql, [$id]);
-
-        if ($image) {
-            if (file_exists($old_image_path)) {
-                unlink($old_image_path);
+        $file = $_FILES['image'] ?? null;
+        if ($about && $file && $file['error'] !== UPLOAD_ERR_NO_FILE) {
+            $newImage = store_uploaded_image($file['tmp_name'], $file['error'], $file['size'], $imageDir, 'about_');
+            if ($newImage) {
+                // Stored as "assets/img/<file>"; remove the old file only after the new one is in place.
+                delete_file_in($imageDir, basename((string) $about['image']));
+                $fields['image'] = 'assets/img/' . $newImage;
+            } else {
+                $error = 'Please choose a JPEG, PNG, GIF or WebP image up to 5 MB.';
             }
-
-            $new_image_name = uniqid() . '-' . basename($image);
-            $target_path = "../assets/img/$new_image_name";
-
-            move_uploaded_file($_FILES['image']['tmp_name'], $target_path);
-
-            $sql = "UPDATE about SET title=?, p1=?, p2=?, image=? WHERE id=?";
-            $query->eQuery($sql, [$title, $p1, $p2, 'assets/img/' . $new_image_name, $id]);
-        } else {
-            $sql = "UPDATE about SET title=?, p1=?, p2=? WHERE id=?";
-            $query->eQuery($sql, [$title, $p1, $p2, $id]);
         }
 
-        header('Location: about.php?updated=true');
-        exit();
+        if ($about && !$error) {
+            $query->update('about', $fields, 'WHERE id = ?', [$about['id']]);
+            header('Location: about.php?updated=true');
+            exit();
+        }
     } elseif (isset($_POST['update_ul_items'])) {
-        $ul_item_id = $_POST['ul_item_id'];
-        $list_item = $_POST['list_item'];
-
-        $sql = "UPDATE about_ul_items SET list_item=? WHERE id=?";
-        $query->eQuery($sql, [$list_item, $ul_item_id]);
-
+        $query->eQuery('UPDATE about_ul_items SET list_item = ? WHERE id = ?', [trim((string) $_POST['list_item']), (int) $_POST['ul_item_id']]);
         header('Location: about.php?updated=true');
         exit();
     }
 }
 ?>
-
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -66,6 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
             <section class="content">
                 <div class="container-fluid">
+                    <?php if ($error): ?>
+                        <div class="alert alert-danger mt-3"><?= e($error) ?></div>
+                    <?php endif; ?>
 
                     <div class="row">
                         <div class="col-12">
@@ -83,24 +75,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php
-                                    // Fetching data from 'about' table
-                                    $aboutItems = $query->select('about', '*');
-
-                                    // Creating a row for each 'about' item
-                                    foreach ($aboutItems as $item) {
-                                        echo "<tr>";
-                                        echo "<td>{$item['id']}</td>";
-                                        echo "<td>{$item['title']}</td>";
-                                        echo "<td>{$item['p1']}</td>";
-                                        echo "<td>{$item['p2']}</td>";
-                                        echo "<td><img src='../{$item['image']}' alt='Image' style='width: 100px; height: auto;'></td>";
-                                        echo "<td>
-                                            <button class='btn btn-warning' data-toggle='modal' data-target='#editAboutModal' data-id='{$item['id']}'>Edit</button>
-                                        </td>";
-                                        echo "</tr>";
-                                    }
-                                    ?>
+                                    <?php foreach ($query->select('about') as $item): ?>
+                                        <tr>
+                                            <td><?= (int) $item['id'] ?></td>
+                                            <td><?= e($item['title']) ?></td>
+                                            <td><?= e($item['p1']) ?></td>
+                                            <td><?= e($item['p2']) ?></td>
+                                            <td><img src="../<?= e($item['image']) ?>" alt="Image" style="width: 100px; height: auto;"></td>
+                                            <td>
+                                                <button class="btn btn-warning" data-toggle="modal" data-target="#editAboutModal" data-id="<?= (int) $item['id'] ?>">Edit</button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
                                 </tbody>
                             </table>
 
@@ -166,21 +152,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php
-                                    // Fetching data from 'about_ul_items' table
-                                    $ulItems = $query->select('about_ul_items', '*');
-
-                                    // Creating a row for each UL item
-                                    foreach ($ulItems as $ulItem) {
-                                        echo "<tr>";
-                                        echo "<td>{$ulItem['id']}</td>";
-                                        echo "<td>{$ulItem['list_item']}</td>";
-                                        echo "<td>
-                                            <button class='btn btn-warning' data-toggle='modal' data-target='#editUlItemModal' data-id='{$ulItem['id']}'>Edit</button>
-                                        </td>";
-                                        echo "</tr>";
-                                    }
-                                    ?>
+                                    <?php foreach ($query->select('about_ul_items') as $ulItem): ?>
+                                        <tr>
+                                            <td><?= (int) $ulItem['id'] ?></td>
+                                            <td><?= e($ulItem['list_item']) ?></td>
+                                            <td>
+                                                <button class="btn btn-warning" data-toggle="modal" data-target="#editUlItemModal" data-id="<?= (int) $ulItem['id'] ?>">Edit</button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
                                 </tbody>
                             </table>
 
@@ -224,8 +204,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     <!-- SCRIPTS -->
     <?php include 'includes/js.php'; ?>
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         // For the 'About' edit modal
         $('#editAboutModal').on('show.bs.modal', function (event) {

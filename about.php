@@ -72,19 +72,19 @@ foreach ($serviceItems as $item) {
           <?php foreach ($aboutItems as $about): ?>
             <div class="col-lg-6 order-1 order-lg-2">
               <?php if (!empty($about['image'])): ?>
-                <img src="<?= htmlspecialchars($about['image']) ?>" class="img-fluid" alt="About Us">
+                <img src="<?= e($about['image']) ?>" class="img-fluid" alt="About Us">
               <?php endif; ?>
             </div>
             <div class="col-lg-6 order-2 order-lg-1 content">
-              <h3><?= htmlspecialchars($about['title']) ?></h3>
-              <p class="fst-italic"><?= htmlspecialchars($about['p1']) ?></p>
-              <h4><?= htmlspecialchars($about['title']) ?></h4>
+              <h3><?= e($about['title']) ?></h3>
+              <p class="fst-italic"><?= e($about['p1']) ?></p>
+              <h4><?= e($about['title']) ?></h4>
               <ul>
                 <?php foreach ($about['list_items'] as $item): ?>
-                  <li><i class="bi bi-check2-all"></i> <?= htmlspecialchars($item) ?></li>
+                  <li><i class="bi bi-check2-all"></i> <?= e($item) ?></li>
                 <?php endforeach; ?>
               </ul>
-              <p><?= htmlspecialchars($about['p2']) ?></p>
+              <p><?= e($about['p2']) ?></p>
             </div>
           <?php endforeach; ?>
         </div>
@@ -101,9 +101,9 @@ foreach ($serviceItems as $item) {
           <?php foreach ($statistics as $stat) : ?>
             <div class="col-lg-3 col-md-6">
               <div class="stats-item">
-                <i class="<?= $stat['icon'] ?>"></i>
-                <span data-purecounter-start="0" data-purecounter-end="<?= $stat['count'] ?>" data-purecounter-duration="1" class="purecounter"></span>
-                <p><strong><?= $stat['title'] ?></strong> <span><?= $stat['description'] ?></span></p>
+                <i class="<?= e($stat['icon']) ?>"></i>
+                <span data-purecounter-start="0" data-purecounter-end="<?= (int) $stat['count'] ?>" data-purecounter-duration="1" class="purecounter"></span>
+                <p><strong><?= e($stat['title']) ?></strong> <span><?= e($stat['description']) ?></span></p>
               </div>
             </div><!-- Statistics Section Ends -->
           <?php endforeach; ?>

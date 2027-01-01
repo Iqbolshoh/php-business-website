@@ -66,16 +66,16 @@ foreach ($products as $product) {
           <ul class="portfolio-filters isotope-filters" data-aos="fade-up" data-aos-delay="100">
             <li data-filter="*" class="filter-active">All</li>
             <?php foreach ($categories as $category): ?>
-              <li data-filter=".filter-category-<?= $category['id'] ?>"><?= $category['category_name'] ?></li>
+              <li data-filter=".filter-category-<?= (int) $category['id'] ?>"><?= e($category['category_name']) ?></li>
             <?php endforeach; ?>
           </ul><!-- End Products Category -->
 
           <div class="row gy-4 isotope-container" data-aos="fade-up" data-aos-delay="200">
             <?php foreach ($grouped_products as $category_id => $products): ?>
               <?php foreach ($products as $product): ?>
-                <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-category-<?= $category_id ?>">
+                <div class="col-lg-4 col-md-6 portfolio-item isotope-item filter-category-<?= (int) $category_id ?>">
                   <div class="portfolio-content h-100">
-                    <a href="product-details.php?id=<?= $product['id'] ?>">
+                    <a href="product-details.php?id=<?= (int) $product['id'] ?>">
                       <?php
                       $image_url = '';
                       // Fetch the image URL for the current product
@@ -86,10 +86,10 @@ foreach ($products as $product) {
                         }
                       }
                       ?>
-                      <img src="assets/img/product/<?= $image_url ?>" class="img-fluid" alt="<?= $product['product_name'] ?>">
+                      <img src="assets/img/product/<?= e($image_url) ?>" class="img-fluid" alt="<?= e($product['product_name']) ?>">
                       <div class="portfolio-info">
-                        <h4><?= $product['product_name'] ?></h4>
-                        <p><?= $product['description'] ?></p>
+                        <h4><?= e($product['product_name']) ?></h4>
+                        <p><?= e($product['description']) ?></p>
                       </div>
                     </a>
                   </div>

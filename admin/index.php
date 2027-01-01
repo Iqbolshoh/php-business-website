@@ -1,4 +1,14 @@
 <?php include 'check.php'; ?>
+<?php
+// Dashboard cards show live counts from the database.
+$countOf = fn($sql) => (int) ($query->eQuery($sql)[0]['total'] ?? 0);
+$cards = [
+    ['label' => 'Products', 'count' => $countOf('SELECT COUNT(*) AS total FROM products'), 'icon' => 'fas fa-box-open', 'color' => 'bg-info', 'url' => 'products.php'],
+    ['label' => 'Categories', 'count' => $countOf('SELECT COUNT(*) AS total FROM category'), 'icon' => 'fas fa-tags', 'color' => 'bg-success', 'url' => 'category.php'],
+    ['label' => 'Unread messages', 'count' => $countOf("SELECT COUNT(*) AS total FROM messages WHERE status = 'no_checked'"), 'icon' => 'fas fa-envelope', 'color' => 'bg-warning', 'url' => 'messages.php'],
+    ['label' => 'Banners', 'count' => $countOf('SELECT COUNT(*) AS total FROM banners'), 'icon' => 'fas fa-images', 'color' => 'bg-danger', 'url' => 'banner.php'],
+];
+?>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -23,71 +33,22 @@
                 <div class="container-fluid">
 
                     <div class="row">
-                        <div class="col-lg-3 col-6">
-
-                            <div class="small-box bg-info">
-                                <div class="inner">
-                                    <h3>150</h3>
-
-                                    <p>New Orders</p>
+                        <?php foreach ($cards as $card): ?>
+                            <div class="col-lg-3 col-6">
+                                <div class="small-box <?= $card['color'] ?>">
+                                    <div class="inner">
+                                        <h3><?= (int) $card['count'] ?></h3>
+                                        <p><?= e($card['label']) ?></p>
+                                    </div>
+                                    <div class="icon">
+                                        <i class="<?= $card['icon'] ?>"></i>
+                                    </div>
+                                    <a href="<?= $card['url'] ?>" class="small-box-footer">Manage <i
+                                            class="fas fa-arrow-circle-right"></i></a>
                                 </div>
-                                <div class="icon">
-                                    <i class="ion ion-bag"></i>
-                                </div>
-                                <a href="#" class="small-box-footer">More info <i
-                                        class="fas fa-arrow-circle-right"></i></a>
                             </div>
-                        </div>
-
-                        <div class="col-lg-3 col-6">
-
-                            <div class="small-box bg-success">
-                                <div class="inner">
-                                    <h3>53<sup style="font-size: 20px">%</sup></h3>
-
-                                    <p>Bounce Rate</p>
-                                </div>
-                                <div class="icon">
-                                    <i class="ion ion-stats-bars"></i>
-                                </div>
-                                <a href="#" class="small-box-footer">More info <i
-                                        class="fas fa-arrow-circle-right"></i></a>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-3 col-6">
-                            <div class="small-box bg-warning">
-                                <div class="inner">
-                                    <h3>44</h3>
-
-                                    <p>User Registrations</p>
-                                </div>
-                                <div class="icon">
-                                    <i class="ion ion-person-add"></i>
-                                </div>
-                                <a href="#" class="small-box-footer">More info <i
-                                        class="fas fa-arrow-circle-right"></i></a>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-3 col-6">
-
-                            <div class="small-box bg-danger">
-                                <div class="inner">
-                                    <h3>65</h3>
-
-                                    <p>Unique Visitors</p>
-                                </div>
-                                <div class="icon">
-                                    <i class="ion ion-pie-graph"></i>
-                                </div>
-                                <a href="#" class="small-box-footer">More info <i
-                                        class="fas fa-arrow-circle-right"></i></a>
-                            </div>
-
-                        </div>
+                        <?php endforeach; ?>
                     </div>
-
                 </div>
 
             </section>

@@ -7,9 +7,9 @@
                     <span class="sitename">Iqbolshoh</span>
                 </a>
                 <div class="footer-contact pt-3">
-                    <p><strong>Location:</strong> <?php echo  $contact_boxData[0]['value']; ?></p>
-                    <p class="mt-3"><strong>Phone:</strong> <span onclick="window.location.href='tel:<?php echo trim($contact_boxData[2]['value']); ?>'"><?php echo $contact_boxData[1]['value']; ?></span></p>
-                    <p><strong>Email:</strong> <span onclick="window.location.href='mailto:<?php echo $contact_boxData[2]['value']; ?>'"><?php echo  $contact_boxData[2]['value']; ?></span></p>
+                    <p><strong>Location:</strong> <?= e($siteAddress) ?></p>
+                    <p class="mt-3"><strong>Phone:</strong> <a href="tel:<?= e($sitePhoneLink) ?>"><?= e($sitePhone) ?></a></p>
+                    <p><strong>Email:</strong> <a href="mailto:<?= e($siteEmail) ?>"><?= e($siteEmail) ?></a></p>
                 </div>
             </div>
 
@@ -28,10 +28,9 @@
                 <h4>Follow Us</h4>
                 <p>We will keep you updated with the latest products and offers. Follow us on social media!</p>
                 <div class="social-links d-flex">
-                    <a href="https://twitter.com/<?php echo  $contactData[0]['twitter']; ?>" target="_blank"><i class="bi bi-twitter"></i></a>
-                    <a href="https://facebook.com/<?php echo  $contactData[0]['facebook']; ?>" target="_blank"><i class="bi bi-facebook"></i></a>
-                    <a href="https://instagram.com/<?php echo  $contactData[0]['instagram']; ?>" target="_blank"><i class="bi bi-instagram"></i></a>
-                    <a href="https://linkedin.com/in/<?php echo  $contactData[0]['linkedin']; ?>" target="_blank"><i class="bi bi-linkedin"></i></a>
+                    <?php foreach ($socialLinks as $network => $link): ?>
+                        <a href="<?= e($link['url']) ?>" target="_blank" rel="noopener" aria-label="<?= ucfirst($network) ?>"><i class="bi <?= $link['icon'] ?>"></i></a>
+                    <?php endforeach; ?>
                 </div>
             </div>
         </div>
@@ -46,7 +45,11 @@
             color: var(--accent-color);
         }
 
-        .footer-contact p span:hover {
+        .footer-contact p a {
+            color: inherit;
+        }
+
+        .footer-contact p a:hover {
             color: var(--accent-color);
         }
     </style>

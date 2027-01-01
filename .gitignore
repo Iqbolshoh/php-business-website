@@ -1,0 +1,14 @@
+# Local settings and secrets
+config.local.php
+.env
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+error_log

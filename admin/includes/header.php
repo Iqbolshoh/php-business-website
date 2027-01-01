@@ -80,7 +80,7 @@ $breadcrumbItems = $activePageInfo['breadcrumbItems'] ?? [];
 $pageTitle = $activePageInfo['pageTitle'] ?? '';
 $activeMenu = $activePageInfo['activeMenu'] ?? null;
 $activePage = $activePageInfo['activePage'] ?? null;
-$message_count = (new Database())->eQuery("SELECT COUNT(*) AS no_checked_count FROM messages WHERE status = 'no_checked';")[0]['no_checked_count'] ?? 0;
+$message_count = (int) ($query->eQuery("SELECT COUNT(*) AS no_checked_count FROM messages WHERE status = 'no_checked'")[0]['no_checked_count'] ?? 0);
 ?>
 
 <title><?= $pageTitle ?></title>
@@ -92,14 +92,6 @@ $message_count = (new Database())->eQuery("SELECT COUNT(*) AS no_checked_count F
         </li>
         <li class="nav-item d-none d-sm-inline-block"><a href="./" class="nav-link">Home</a></li>
     </ul>
-    <form class="form-inline ml-3">
-        <div class="input-group input-group-sm">
-            <input class="form-control form-control-navbar" type="search" placeholder="Search" name="search">
-            <div class="input-group-append">
-                <button class="btn btn-navbar" type="submit"><i class="fas fa-search"></i></button>
-            </div>
-        </div>
-    </form>
     <ul class="navbar-nav ml-auto">
         <li class="nav-item dropdown"><a class="nav-link" href="./messages.php"><i class="far fa-comments"></i><span
                     class="badge badge-danger navbar-badge"><?= $message_count ?></span></a></li>
@@ -134,7 +126,7 @@ $message_count = (new Database())->eQuery("SELECT COUNT(*) AS no_checked_count F
         <div class="user-panel mt-3 pb-3 mb-3 d-flex">
             <div class="image"><img src="../assets/img/default.png" class="img-circle elevation-2" alt="User Image">
             </div>
-            <div class="info"><a href="./" class="d-block">Iqbolshoh Ilhomjonov</a></div>
+            <div class="info"><a href="user.php" class="d-block"><?= e($_SESSION['name'] ?? $_SESSION['username'] ?? 'Admin') ?></a></div>
         </div>
         <nav class="mt-2">
             <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
